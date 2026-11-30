@@ -1,0 +1,230 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>TODO</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/style.css" />
+    <script type="module" src="/src/main.ts"></script>
+  </head>
+  <body class="min-h-dvh bg-page font-sans text-ink antialiased">
+    <main class="mx-auto grid max-w-3xl gap-6 px-4 py-8 sm:py-12">
+      <header class="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1">
+        <h1 class="text-3xl font-bold tracking-tight">TODO</h1>
+        <p class="text-sm text-muted tabular-nums">
+          <span id="current-date"></span>
+          <span id="summary" class="ml-2 font-semibold text-ink"></span>
+        </p>
+      </header>
+
+      <p
+        id="alert"
+        role="alert"
+        class="rounded-md bg-danger-soft px-4 py-3 text-sm whitespace-pre-line text-danger wrap-anywhere"
+        hidden
+      ></p>
+
+      <section
+        aria-labelledby="add-heading"
+        class="rounded-xl border border-line bg-surface p-4 sm:p-5"
+      >
+        <h2 id="add-heading" class="sr-only">タスクを追加</h2>
+        <form id="add-form" class="grid gap-4" autocomplete="off">
+          <div data-slot="fields"></div>
+          <div class="flex flex-wrap items-center justify-between gap-3">
+            <p
+              id="notice"
+              role="status"
+              class="min-w-0 flex-1 text-sm text-muted wrap-anywhere"
+            ></p>
+            <button type="submit" class="button button-primary">追加</button>
+          </div>
+        </form>
+      </section>
+
+      <section aria-labelledby="filter-heading" class="grid gap-4">
+        <h2 id="filter-heading" class="sr-only">絞り込みと並び替え</h2>
+        <div class="grid gap-3 sm:grid-cols-[1fr_auto]">
+          <label class="field-label">
+            検索
+            <input
+              id="search"
+              type="search"
+              class="field"
+              placeholder="タスク名で検索"
+              autocomplete="off"
+            />
+          </label>
+          <label class="field-label">
+            並び順
+            <select id="sort" class="field" autocomplete="off">
+              <option value="created">新しい順</option>
+              <option value="due">期限が近い順</option>
+              <option value="priority">優先度が高い順</option>
+            </select>
+          </label>
+        </div>
+
+        <fieldset id="status-filter">
+          <legend class="sr-only">表示するタスク</legend>
+          <div class="grid grid-cols-3 gap-1 rounded-lg border border-line bg-surface p-1">
+            <label
+              class="relative flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm font-medium outline-offset-2 outline-accent has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2"
+            >
+              <input type="radio" name="status" value="all" class="sr-only" checked />
+              すべて
+              <span data-count="all" class="tabular-nums">0</span>
+            </label>
+            <label
+              class="relative flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm font-medium outline-offset-2 outline-accent has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2"
+            >
+              <input type="radio" name="status" value="active" class="sr-only" />
+              未完了
+              <span data-count="active" class="tabular-nums">0</span>
+            </label>
+            <label
+              class="relative flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-md text-sm font-medium outline-offset-2 outline-accent has-checked:bg-accent has-checked:text-accent-ink has-focus-visible:outline-2"
+            >
+              <input type="radio" name="status" value="completed" class="sr-only" />
+              完了
+              <span data-count="completed" class="tabular-nums">0</span>
+            </label>
+          </div>
+        </fieldset>
+
+        <div id="tag-filter" hidden>
+          <h3 id="tag-heading" class="mb-2 text-sm font-medium">タグ</h3>
+          <ul
+            id="tag-list"
+            role="list"
+            aria-labelledby="tag-heading"
+            class="flex flex-wrap gap-2"
+          ></ul>
+        </div>
+      </section>
+
+      <section aria-labelledby="list-heading">
+        <h2 id="list-heading" tabindex="-1" class="mb-3 text-lg font-bold">タスク一覧</h2>
+        <ul
+          id="todo-list"
+          role="list"
+          aria-labelledby="list-heading"
+          class="divide-y divide-line overflow-hidden rounded-xl border border-line bg-surface empty:hidden"
+        ></ul>
+        <p id="empty-all" class="py-8 text-center text-muted" hidden>
+          タスクはまだありません。上のフォームから追加してください。
+        </p>
+        <div id="empty-filtered" class="grid justify-items-center gap-2 py-8" hidden>
+          <p class="text-muted">条件に合うタスクはありません。</p>
+          <button id="clear-filters" type="button" class="button button-quiet">
+            絞り込みを解除
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <dialog
+      id="edit-dialog"
+      aria-labelledby="edit-heading"
+      class="m-auto w-[calc(100%-2rem)] max-w-2xl rounded-xl border border-line bg-surface p-5 text-ink backdrop:bg-black/50"
+    >
+      <h2 id="edit-heading" class="mb-4 text-lg font-bold">タスクを編集</h2>
+      <form id="edit-form" class="grid gap-4" autocomplete="off">
+        <div data-slot="fields"></div>
+        <div class="flex justify-end gap-2">
+          <button id="cancel-edit" type="button" class="button button-quiet">キャンセル</button>
+          <button type="submit" class="button button-primary">保存</button>
+        </div>
+      </form>
+    </dialog>
+
+    <!-- 追加フォームと編集フォームで共通の入力欄 -->
+    <template id="todo-fields-template">
+      <label class="field-label">
+        タスク名
+        <input
+          name="title"
+          type="text"
+          class="field"
+          maxlength="200"
+          pattern=".*\S.*"
+          title="空白以外の文字を入力してください"
+          required
+        />
+      </label>
+      <div class="grid gap-4 sm:grid-cols-[auto_auto_1fr]">
+        <label class="field-label">
+          期限
+          <input name="dueDate" type="date" class="field" min="2000-01-01" max="9999-12-31" />
+        </label>
+        <label class="field-label">
+          優先度
+          <select name="priority" class="field">
+            <option value="high">高</option>
+            <option value="medium" selected>中</option>
+            <option value="low">低</option>
+          </select>
+        </label>
+        <label class="field-label">
+          タグ（空白か読点で区切る）
+          <input
+            name="tags"
+            type="text"
+            class="field"
+            maxlength="200"
+            placeholder="例: 仕事 買い物"
+          />
+        </label>
+      </div>
+    </template>
+
+    <template id="todo-item-template">
+      <li
+        class="group grid grid-cols-[auto_1fr] gap-x-3 gap-y-1 px-4 py-3 data-[due=overdue]:bg-danger-soft data-[due=today]:bg-warn-soft sm:grid-cols-[auto_1fr_auto]"
+      >
+        <input data-action="toggle" type="checkbox" class="mt-0.5 size-6 accent-accent" />
+        <div class="grid min-w-0 content-start gap-1.5">
+          <p
+            data-ref="title"
+            class="leading-7 font-medium wrap-anywhere group-data-completed:text-muted group-data-completed:line-through"
+          ></p>
+          <div data-ref="meta" class="flex flex-wrap gap-1.5">
+            <span
+              data-ref="due"
+              class="badge border-line group-data-[due=overdue]:border-danger group-data-[due=overdue]:bg-danger group-data-[due=overdue]:font-semibold group-data-[due=overdue]:text-danger-ink group-data-[due=today]:border-warn group-data-[due=today]:bg-warn group-data-[due=today]:font-semibold group-data-[due=today]:text-warn-ink"
+            ></span>
+            <span
+              data-ref="priority"
+              class="badge text-muted data-[priority=high]:bg-ink data-[priority=high]:font-semibold data-[priority=high]:text-surface data-[priority=medium]:border-field data-[priority=medium]:text-ink"
+            ></span>
+          </div>
+        </div>
+        <div class="col-start-2 -ml-3 flex items-start sm:col-start-3 sm:ml-0">
+          <button data-action="edit" type="button" class="button button-quiet px-3">編集</button>
+          <button
+            data-action="delete"
+            type="button"
+            class="button px-3 text-danger hover:bg-danger-soft"
+          >
+            削除
+          </button>
+        </div>
+      </li>
+    </template>
+
+    <template id="tag-badge-template">
+      <span class="badge bg-accent-soft text-accent"></span>
+    </template>
+
+    <template id="tag-filter-template">
+      <li class="max-w-full">
+        <button
+          data-action="filter"
+          type="button"
+          class="min-h-9 max-w-full rounded-full border border-field bg-surface px-3 py-1 text-sm wrap-anywhere aria-pressed:border-accent aria-pressed:bg-accent aria-pressed:text-accent-ink"
+        ></button>
+      </li>
+    </template>
+  </body>
+</html>
